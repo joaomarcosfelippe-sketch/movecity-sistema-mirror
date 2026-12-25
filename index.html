@@ -2191,7 +2191,7 @@ window.onerror=function(msg,url,line,col,err){
 // =============================================
 // AUTO-UPDATE SYSTEM (resolve cache do navegador/PWA)
 // =============================================
-var APP_VERSION="20261224-15060";
+var APP_VERSION="20261225-15070";
 var _updateBannerShown=false;
 var _updSnoozeUntil=0;
 var _lastUpdCheck=0;
@@ -19755,21 +19755,28 @@ function renderHomeMecanico(opts){
         if(_ult){
             var _pu=_ult.split("-"),_du=new Date(Number(_pu[0]),Number(_pu[1])-1,Number(_pu[2]),12,0,0);
             var _ds=Math.floor((new Date(_d.getFullYear(),_d.getMonth(),_dia,12,0,0)-_du)/864e5);
-            if(_ds>=3)pg.appendChild(h("div",{style:{background:"#FFFBEB",border:"1px solid #FCD34D",borderRadius:"10px",padding:"9px 12px",marginBottom:"8px",fontSize:"13px",color:"#B45309",lineHeight:"1.45"}},"A última montagem registrada na loja foi no dia "+fmtD(_ult)+", há "+_ds+" dias. Montou moto depois disso? Ela só entra no seu ganho quando o gerente registra."));
+            if(_ds>=3)pg.appendChild(h("div",{style:{background:"#FFFBEB",border:"1px solid #FCD34D",borderRadius:"10px",padding:"9px 12px",marginBottom:"8px",fontSize:"13px",color:"#B45309",lineHeight:"1.45"}},"A última montagem registrada na loja foi no dia "+fmtD(_ult)+", há "+_ds+" dias. Montou moto depois disso? Ela só entra no seu ganho depois de registrada e confirmada pelo gerente."));
         }
     }catch(e){}
-    pg.appendChild(h("button",{style:{width:"100%",background:"#FFFFFF",color:COR.din,fontWeight:"700",fontSize:"14px",padding:"13px",marginBottom:"8px",border:"2px solid "+COR.din,borderRadius:"12px",cursor:"pointer"},onClick:function(){
-        var txt="Oi! Aqui é "+_eu+", da oficina de "+(l.name||"")+". Montei uma moto: ______ (modelo e cor). Pode registrar a montagem no sistema?";
-        try{window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");}catch(e){}
-    }},"Montei uma moto: avisar o gerente no WhatsApp"));
+    // v15070 25/12/2026 (João): o Início mandava avisar o gerente no WhatsApp, mas desde 17/12 (serviço) e 19/12 (montagem) o próprio mecânico
+    // registra e o gerente confirma. Mesmas regras da aba Oficina: MEC_LANCADOR (quem lança na loja) e _MONT_RESP (responsável pela montagem).
+    // Usa _eu, não S.user: na prévia do dono ("Tela de Fulano") vale a regra do mecânico mostrado.
+    var _skOfcI=_skOficinaDe(SK),_lancI=MEC_LANCADOR[_skOfcI]||null;
+    var _soQI=(_lancI&&!_lancI.some(function(n){return _authNorm(n)===_authNorm(_eu);}))?_lancI.join(" ou "):"";
+    var _respI=(_MONT_RESP[_skOfcI]||[]).indexOf(String(_eu||"").trim().toLowerCase().split(/[\s.]+/)[0])>=0;
+    if(_soQI)pg.appendChild(h("div",{id:"mec-ini-so",style:{background:"#EFF6FF",border:"1px solid #BFDBFE",borderRadius:"10px",padding:"10px 12px",fontSize:"13px",color:"#1E40AF",marginBottom:"8px",lineHeight:"1.45"}},_lancaSoTxt(_soQI)));
+    else{
+        var _stReg={width:"100%",background:"#FFFFFF",color:COR.din,fontWeight:"700",fontSize:"14px",padding:"13px",marginBottom:"8px",border:"2px solid "+COR.din,borderRadius:"12px",cursor:"pointer"};
+        if(_respI)pg.appendChild(h("button",{id:"mec-ini-mont",style:_stReg,onClick:function(){openM("montagem",{});}},"+ Registrar montagem"));
+        pg.appendChild(h("button",{id:"mec-ini-serv",style:_stReg,onClick:function(){openM("vendaServico",null);}},"+ Registrar serviço"));
+    }
     var _acts=h("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px",marginBottom:"8px"}});
     var _stB={fontWeight:"700",fontSize:"13px",padding:"13px 4px",borderRadius:"12px",marginBottom:"0",lineHeight:"1.2"};
     _acts.appendChild(h("button",{className:"btn btn-gray",style:_stB,onClick:function(){S.estTab="motos";S.estLojaFilter="minha";go("home");}},"Vender moto"));
     _acts.appendChild(h("button",{className:"btn btn-gray",style:_stB,onClick:function(){S.estTab="pecas";S.estLojaFilter="minha";go("home");}},"Vender peça"));
     _acts.appendChild(h("button",{className:"btn btn-gray",style:_stB,onClick:function(){go("orcamentos");}},"Laudo e orçamento"));
     pg.appendChild(_acts);
-    // Montagem e serviço quem registra é o GERENTE (decisão do João 02/07) — aviso curto
-    pg.appendChild(h("div",{style:{fontSize:"12px",color:COR.fraco,lineHeight:"1.45",marginBottom:"10px"}},"Fez um serviço? Passe pro gerente a foto do comprovante do pagamento, o valor cobrado e o custo da peça e do frete: ele registra e o seu ganho aparece aqui."));
+    if(!_soQI)pg.appendChild(h("div",{style:{fontSize:"12px",color:COR.fraco,lineHeight:"1.45",marginBottom:"10px"}},"O gerente confere e confirma; aí o ganho aparece aqui. "+(_respI?"Para a montagem, tenha o chassi da plaqueta. ":(_montRespNomes(_skOfcI)?"Montagem nesta loja é registrada por "+_montRespNomes(_skOfcI)+": avise quando montar uma moto. ":""))+"Para o serviço, tenha o valor cobrado, a foto do comprovante e o custo da peça e do frete."));
 
     // 9) Histórico em outras lojas (15/11/2026) — no fim, é consulta
     try{var _hOL=_mecHistOutrasLojasCard(_meuNomeMec||_eu);if(_hOL)pg.appendChild(_hOL);}catch(e){}
